@@ -7,29 +7,22 @@ class Circle {
   double posY;
   double minHandStX, minHandStY, minHandEdX = 0.0, minHandEdY = 0.0;
   double hourHandStX, hourHandStY, hourHandEdX = 0.0, hourHandEdY = 0.0;
-  double minHandAng, hourHandAng;
   int totMinAng = 0, totHourAng = 0;
   int meetMinAng = 0, meetHourAng = 0;
-  int exMinAng = 0, exHourAng = 0;
   double minHandLen, hourHandLen;
+  int circleMul = 360;
   bool isActive = false;
 
-  Circle(double x, double y, double minAng, double hourAng, double radius): posX=x, posY=y, minHandStX=x, minHandStY=y, hourHandStX=x, hourHandStY=y, minHandAng=minAng*(pi/180), hourHandAng=hourAng*(pi/180), minHandLen=0.9*radius, hourHandLen=0.6*radius{
-    minHandEdX = minHandStX + minHandLen*sin(minHandAng);
-    minHandEdY = minHandStY + minHandLen*cos(minHandAng);
-
-    hourHandEdX = hourHandStX + hourHandLen*sin(hourHandAng);
-    hourHandEdY = hourHandStY + hourHandLen*cos(hourHandAng);
+  Circle(double x, double y, double minAng, double hourAng, double radius): posX=x, posY=y, minHandStX=x, minHandStY=y, hourHandStX=x, hourHandStY=y, minHandLen=0.9*radius, hourHandLen=0.6*radius{
+    setAng(hourAng.toInt(), minAng.toInt());
   }
 
   void setAng(int hourAng, int minAng) {
-    exMinAng = minAng;
-    exHourAng = hourAng;
-    totHourAng += hourAng - totHourAng;
-    totMinAng += minAng - totMinAng;
+    totHourAng += hourAng;
+    totMinAng += minAng;
 
-    hourHandAng = hourAng*pi/180;
-    minHandAng = minAng*pi/180;
+    double hourHandAng = (totHourAng+90)*pi/180;
+    double minHandAng = (totMinAng+90)*pi/180;
     
     minHandEdX = minHandStX + minHandLen*sin(minHandAng);
     minHandEdY = minHandStY + minHandLen*cos(minHandAng);
@@ -38,13 +31,18 @@ class Circle {
     hourHandEdY = hourHandStY + hourHandLen*cos(hourHandAng); 
   }
 
-  void setMeet(int mH, mM) {
-    meetHourAng = mH;
-    meetMinAng = mM;
+  void setMeet(int mH, int mM) {
+    meetHourAng = circleMul+mH;
+    meetMinAng = circleMul+mM;
+    circleMul += 360;
   }
 
   void setActive(bool ac) {
     isActive = ac;
+  }
+
+  void exactMatch() {
+    setAng(meetHourAng-totHourAng, meetMinAng-totMinAng);
   }
 }
 
@@ -57,7 +55,6 @@ class Clock extends ChangeNotifier {
   double centerOffset = 0;
   int circles;
   List<Circle> circleArr = List<Circle>.from([]);
-  List<Circle> circleArrTime = List<Circle>.from([]);
 
   int r() {
     final random = Random();
@@ -144,10 +141,8 @@ class Clock extends ChangeNotifier {
     for (int i=stX.$1; i<stX.$1+rows; i++) {
       for (int j=stX.$2; j<stX.$2+cols; j++) {
         (int, int, bool) v = value[(i-stX.$1)*cols+j-stX.$2];
-        Circle cir = circleArrTime[(j-1)*fullCol+i+1];
-        circleArrTime[(j-1)*fullCol+i+1] = Circle(cir.posX, cir.posY, r().toDouble(), r().toDouble(), circleRadius);
-        circleArrTime[(j-1)*fullCol+i+1].setAng(v.$1, v.$2);
-        circleArrTime[(j-1)*fullCol+i+1].setActive(v.$3);
+        circleArr[(j-1)*fullCol+i+1].setMeet(v.$1, v.$2);
+        circleArr[(j-1)*fullCol+i+1].setActive(v.$3);
       }
     }
   }
@@ -174,9 +169,6 @@ class Clock extends ChangeNotifier {
         circleArr.add(
           Circle(i*(circleOffset+2), j*(circleOffset+2), r().toDouble(), r().toDouble(), circleRadius)
         );
-        circleArrTime.add(
-          Circle(i*(circleOffset+2), j*(circleOffset+2), r().toDouble(), r().toDouble(), circleRadius)
-        );
       }
     }
   }
@@ -184,21 +176,7 @@ class Clock extends ChangeNotifier {
   void newTime(Timer ?timer) async {
     setTime();
     int a1, a2;
-    int m1, m2;
     
-    for (int i=0; i<circles; i++) {
-        a1 = circleArr[i].totMinAng;
-        a2 = circleArr[i].totHourAng;
-
-        m1 = circleArrTime[i].exMinAng - 90;
-        m2 = circleArrTime[i].exHourAng - 90;
-      
-        m1 = (m1 + 360*(a1/360+1)).toInt();
-        m2 = (m2 + 360*(a2/360+1)).toInt();
-
-        circleArr[i].setMeet(m2, m1);
-        circleArr[i].setActive(circleArrTime[i].isActive);
-    }
     bool cont = true;
     while (cont) {
       cont = false;
@@ -207,22 +185,21 @@ class Clock extends ChangeNotifier {
           a1 = circleArr[i].totMinAng;
           a2 = circleArr[i].totHourAng;
 
-          m1 = circleArr[i].meetMinAng;
-          m2 = circleArr[i].meetHourAng;
-
           if (circleArr[i].totMinAng<circleArr[i].meetMinAng) {
-            a1 += -80;
+            a1 = 12;
           } else {
-            a1 += -90;
+            a1 = 0;
           }
           if (circleArr[i].totHourAng<circleArr[i].meetHourAng) {
-            a2 += -85;
+            a2 = 5;
           } else {
-            a2 += -90;
+            a2 = 0;
           }
-
+    
           circleArr[i].setAng(a2, a1);
           cont = true;
+        } else {
+          circleArr[i].exactMatch();
         }
       }
 
@@ -244,16 +221,16 @@ class MyCirclePainter extends CustomPainter {
     Clock clock = Clock();
   
     final paintCircleInactive = Paint()
-      ..color = Colors.grey
+      ..color = Color.fromRGBO(212, 212, 212, 1.0)
       ..style = PaintingStyle.fill;
 
     final paintCircleActive = Paint()
-      ..color = Colors.grey
+      ..color = Color.fromRGBO(212, 212, 212, 1.0)
       ..style = PaintingStyle.fill;
 
     final paintHandInactive = Paint()
           ..color = Colors.black // Set the color of the line
-          ..strokeWidth = 5 // Set the thickness of the line
+          ..strokeWidth = 4 // Set the thickness of the line
           ..strokeCap = StrokeCap.round;
 
     final paintHandActive = Paint()
@@ -264,21 +241,18 @@ class MyCirclePainter extends CustomPainter {
     for (int i=0; i<clock.circles; i++) {
       Circle cir = clock.circleArr[i];
       var center = Offset(cir.posX, cir.posY);
-      if (clock.circleArr[i].isActive) {
-        canvas.drawCircle(center, clock.circleRadius, paintCircleActive);
-      } else {
-        canvas.drawCircle(center, clock.circleRadius, paintCircleInactive);
-      }
-
       var pt1 = Offset(cir.hourHandStX, cir.hourHandStY);
       var pt2 = Offset(cir.hourHandEdX, cir.hourHandEdY);
 
       var pt3 = Offset(cir.minHandStX, cir.minHandStY);
       var pt4 = Offset(cir.minHandEdX, cir.minHandEdY);
+
       if (clock.circleArr[i].isActive) {
+        canvas.drawCircle(center, clock.circleRadius, paintCircleActive);
         canvas.drawLine(pt1, pt2, paintHandActive);
         canvas.drawLine(pt3, pt4, paintHandActive);
       } else {
+        canvas.drawCircle(center, clock.circleRadius, paintCircleInactive);
         canvas.drawLine(pt1, pt2, paintHandInactive);
         canvas.drawLine(pt3, pt4, paintHandInactive);
       }

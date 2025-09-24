@@ -23,13 +23,13 @@ class Circle {
   }
 
   void setAng(int hourAng, int minAng) {
-    exMinAng = minAng + 90;
-    exHourAng = hourAng + 90;
-    totHourAng += (hourAng+90) - totHourAng;
-    totMinAng += (minAng+90) - totMinAng;
+    exMinAng = minAng;
+    exHourAng = hourAng;
+    totHourAng += hourAng - totHourAng;
+    totMinAng += minAng - totMinAng;
 
-    hourHandAng = (hourAng+90)*pi/180;
-    minHandAng = (minAng+90)*pi/180;
+    hourHandAng = hourAng*pi/180;
+    minHandAng = minAng*pi/180;
     
     minHandEdX = minHandStX + minHandLen*sin(minHandAng);
     minHandEdY = minHandStY + minHandLen*cos(minHandAng);
@@ -39,8 +39,8 @@ class Circle {
   }
 
   void setMeet(int mH, mM) {
-    meetHourAng = mH + 90;
-    meetMinAng = mM + 90;
+    meetHourAng = mH;
+    meetMinAng = mM;
   }
 
   void setActive(bool ac) {
